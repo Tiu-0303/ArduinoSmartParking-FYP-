@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking Guidance</title>
+
+  <style>
+    :root {
+      --bg: #edf3f8;
+      --card: #ffffff;
+      --text: #18212f;
+      --muted: #667085;
+      --line: #d9e2ec;
+      --green: #22c55e;
+      --green-dark: #169446;
+      --red: #ef4444;
+      --red-dark: #d92d20;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --yellow: #facc15;
+      --road: #475467;
+      --shadow: 0 10px 24px rgba(16, 24, 40, 0.10);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: white;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(255,255,255,0.88);
+      line-height: 1.4;
+    }
+
+    .hero-status {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--blue-dark);
+      margin-bottom: 8px;
+    }
+
+    .big-guide {
+      font-size: 34px;
+      font-weight: 900;
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+
+    .guide-sub {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .guide-box {
+      margin-top: 14px;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border-left: 5px solid var(--blue);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .guide-box .small {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue-dark);
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .guide-box .text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .meta-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-row span {
+      color: var(--muted);
+    }
+
+    .map-card {
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .map-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .map-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .legend-avail {
+      background: var(--green);
+    }
+
+    .legend-occ {
+      background: var(--red);
+    }
+
+    .legend-rec {
+      background: var(--yellow);
+    }
+
+    .map-stage {
+      background: linear-gradient(180deg, #e2e8f0, #d6e0ea);
+      border: 1px solid #cfd8e3;
+      border-radius: 18px;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .entrance-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #344054;
+    }
+
+    .entrance-arrow {
+      color: var(--blue);
+      font-size: 18px;
+    }
+
+    .parking-zone {
+      position: relative;
+      height: 420px;
+      margin-bottom: 14px;
+    }
+
+    .lane-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .lane-svg-mobile {
+      display: none;
+    }
+
+    .lane-road {
+      fill: none;
+      stroke: var(--road);
+      stroke-width: 50;
+      stroke-linecap: round;
+      stroke-linejoin: miter;
+      stroke-miterlimit: 2;
+    }
+
+    .lane-centerline {
+      fill: none;
+      stroke: #facc15;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: miter;
+      stroke-miterlimit: 2;
+      stroke-dasharray: 24 18;
+    }
+
+    .lane-label {
+      position: absolute;
+      left: 31%;
+      top: 165px;
+      transform: translateX(-50%);
+      z-index: 2;
+      color: white;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .slot {
+      position: absolute;
+      height: 112px;
+      border-radius: 18px;
+      color: white;
+      text-align: center;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: inset 0 -6px 0 rgba(0,0,0,0.10);
+      transition: transform 0.2s ease;
+      z-index: 3;
+    }
+
+    .slot.available {
+      background: linear-gradient(180deg, var(--green), var(--green-dark));
+    }
+
+    .slot.occupied {
+      background: linear-gradient(180deg, var(--red), var(--red-dark));
+    }
+
+    .slot-no {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      opacity: 0.95;
+    }
+
+    .slot-state {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+
+    .slot-note {
+      font-size: 11px;
+      opacity: 0.95;
+    }
+
+    #slot-1 {
+      left: 0;
+      top: 0;
+      width: 21.5%;
+    }
+
+    #slot-2 {
+      left: 24%;
+      top: 0;
+      width: 21.5%;
+    }
+
+    #slot-3 {
+      left: 48%;
+      top: 0;
+      width: 21.5%;
+    }
+
+    #slot-4 {
+      right: 0;
+      top: 160px;
+      width: 23.5%;
+    }
+
+    #slot-5 {
+      right: 0;
+      top: 290px;
+      width: 23.5%;
+    }
+
+    @keyframes pulseGuide {
+      0% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9);
+        transform: scale(1.01);
+      }
+      50% {
+        box-shadow: 0 0 22px 8px rgba(250, 204, 21, 0.98);
+        transform: scale(1.06);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9);
+        transform: scale(1.01);
+      }
+    }
+
+    .recommended {
+      outline: 4px solid var(--yellow);
+      animation: pulseGuide 1s infinite;
+      z-index: 5;
+    }
+
+    .recommended::after {
+      content: "GO";
+      position: absolute;
+      top: -10px;
+      right: 8px;
+      background: var(--yellow);
+      color: #111827;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 4px 7px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.16);
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .mini-chip {
+      padding: 9px 6px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: white;
+    }
+
+    .mini-chip.available {
+      background: var(--green);
+    }
+
+    .mini-chip.occupied {
+      background: var(--red);
+    }
+
+    .raw-card {
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+
+    .raw-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .raw-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+      color: #334155;
+      word-break: break-word;
+    }
+
+    @media (max-width: 760px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .big-guide {
+        font-size: 30px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        padding: 10px;
+      }
+
+      .hero {
+        padding: 16px;
+        border-radius: 20px;
+      }
+
+      .hero h1 {
+        font-size: 22px;
+      }
+
+      .hero p {
+        font-size: 13px;
+      }
+
+      .hero-status {
+        font-size: 12px;
+      }
+
+      .card,
+      .map-card,
+      .raw-card {
+        border-radius: 18px;
+        padding: 14px;
+      }
+
+      .big-guide {
+        font-size: 26px;
+      }
+
+      .guide-box .text {
+        font-size: 16px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      .map-head {
+        align-items: flex-start;
+      }
+
+      .map-title {
+        font-size: 17px;
+      }
+
+      .legend {
+        gap: 8px;
+        font-size: 11px;
+      }
+
+      .map-stage {
+        padding: 12px;
+        border-radius: 16px;
+      }
+
+      .entrance-row {
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+
+      .parking-zone {
+        height: 330px;
+      }
+
+      .lane-svg-desktop {
+        display: none;
+      }
+
+      .lane-svg-mobile {
+        display: block;
+      }
+
+      .lane-road {
+        stroke-width: 42;
+      }
+
+      .lane-centerline {
+        stroke-width: 5;
+        stroke-dasharray: 16 12;
+      }
+
+      .lane-label {
+        top: 136px;
+        left: 33%;
+        font-size: 8px;
+        letter-spacing: 0.8px;
+      }
+
+      .slot {
+        height: 78px;
+        padding: 8px 4px;
+        border-radius: 12px;
+      }
+
+      #slot-1 {
+        left: 0;
+        top: 0;
+        width: 22%;
+      }
+
+      #slot-2 {
+        left: 24%;
+        top: 0;
+        width: 22%;
+      }
+
+      #slot-3 {
+        left: 48%;
+        top: 0;
+        width: 22%;
+      }
+
+      #slot-4 {
+        right: 0;
+        top: 122px;
+        width: 24%;
+      }
+
+      #slot-5 {
+        right: 0;
+        top: 212px;
+        width: 24%;
+      }
+
+      .slot-state {
+        font-size: 11px;
+      }
+
+      .slot-no {
+        font-size: 11px;
+        margin-bottom: 4px;
+      }
+
+      .slot-note {
+        font-size: 10px;
+      }
+
+      .recommended::after {
+        top: -8px;
+        right: 4px;
+        font-size: 9px;
+        padding: 3px 6px;
+      }
+
+      .quick-row {
+        gap: 6px;
+      }
+
+      .mini-chip {
+        font-size: 10px;
+        padding: 7px 3px;
+      }
+
+      .raw-box {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>Smart Parking Guidance</h1>
+      <p>Scan the QR code to view live slot availability and follow the recommended parking space.</p>
+      <div class="hero-status" id="conn-pill">Waiting for connection...</div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="eyebrow">RECOMMENDED DESTINATION</div>
+        <div class="big-guide" id="big-guide">Go to Slot -</div>
+        <div class="guide-sub">The system selects the nearest available parking slot from the entrance.</div>
+
+        <div class="guide-box">
+          <div class="small">DRIVER INSTRUCTION</div>
+          <div class="text" id="guidance-text">Waiting for data...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Free Slots</div>
+            <div class="stat-value" id="free-count">0</div>
+          </div>
+
+          <div class="stat">
+            <div class="stat-label">Recommended</div>
+            <div class="stat-value" id="recommended-short">-</div>
+          </div>
+        </div>
+
+        <div class="meta-list">
+          <div class="meta-row">
+            <span>System status</span>
+            <strong id="system-status">Waiting</strong>
+          </div>
+
+          <div class="meta-row">
+            <span>Last updated</span>
+            <strong id="last-updated">-</strong>
+          </div>
+
+          <div class="meta-row">
+            <span>Total slots</span>
+            <strong>5</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-card">
+      <div class="map-head">
+        <h2 class="map-title">Mini Parking Map</h2>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-box legend-avail"></span>
+            <span>Available</span>
+          </div>
+
+          <div class="legend-item">
+            <span class="legend-box legend-occ"></span>
+            <span>Occupied</span>
+          </div>
+
+          <div class="legend-item">
+            <span class="legend-box legend-rec"></span>
+            <span>Recommended</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-stage">
+        <div class="entrance-row">
+          <span>Entrance</span>
+          <span class="entrance-arrow">→</span>
+        </div>
+
+        <div class="parking-zone">
+          <!-- Desktop / tablet straight L road -->
+          <svg class="lane-svg lane-svg-desktop" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              class="lane-road"
+              d="M 25 155 H 715 V 377"
+            ></path>
+
+            <path
+              class="lane-centerline"
+              d="M 25 155 H 715 V 377"
+            ></path>
+          </svg>
+
+          <!-- Mobile straight L road -->
+          <svg class="lane-svg lane-svg-mobile" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              class="lane-road"
+              d="M 28 150 H 720 V 392"
+            ></path>
+
+            <path
+              class="lane-centerline"
+              d="M 28 150 H 720 V 392"
+            ></path>
+          </svg>
+
+          <div class="lane-label">DRIVING LANE</div>
+
+          <div class="slot available" id="slot-1">
+            <div class="slot-no">S1</div>
+            <div class="slot-state" id="slot-status-1">FREE</div>
+            <div class="slot-note" id="slot-note-1">Open</div>
+          </div>
+
+          <div class="slot available" id="slot-2">
+            <div class="slot-no">S2</div>
+            <div class="slot-state" id="slot-status-2">FREE</div>
+            <div class="slot-note" id="slot-note-2">Open</div>
+          </div>
+
+          <div class="slot available" id="slot-3">
+            <div class="slot-no">S3</div>
+            <div class="slot-state" id="slot-status-3">FREE</div>
+            <div class="slot-note" id="slot-note-3">Open</div>
+          </div>
+
+          <div class="slot available" id="slot-4">
+            <div class="slot-no">S4</div>
+            <div class="slot-state" id="slot-status-4">FREE</div>
+            <div class="slot-note" id="slot-note-4">Open</div>
+          </div>
+
+          <div class="slot available" id="slot-5">
+            <div class="slot-no">S5</div>
+            <div class="slot-state" id="slot-status-5">FREE</div>
+            <div class="slot-note" id="slot-note-5">Open</div>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <div class="mini-chip available" id="chip-1">S1</div>
+          <div class="mini-chip available" id="chip-2">S2</div>
+          <div class="mini-chip available" id="chip-3">S3</div>
+          <div class="mini-chip available" id="chip-4">S4</div>
+          <div class="mini-chip available" id="chip-5">S5</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="raw-card">
+      <div class="raw-title">Raw serial data</div>
+      <div class="raw-box" id="raw-data">Waiting for Arduino data...</div>
+    </section>
+  </div>
+
+  <script>
+    function updateText(id, value) {
+      const element = document.getElementById(id);
+      const newValue = String(value);
+
+      if (element && element.textContent !== newValue) {
+        element.textContent = newValue;
+      }
+    }
+
+    function updateClass(element, newClassName) {
+      if (element && element.className !== newClassName) {
+        element.className = newClassName;
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const response = await fetch('/api/status');
+        const data = await response.json();
+
+        const rec = data.recommended_slot ?? null;
+
+        updateText('free-count', data.free ?? 0);
+        updateText('recommended-short', rec !== null && rec !== '' ? `S${rec}` : '-');
+        updateText('last-updated', data.last_updated || '-');
+        updateText('guidance-text', data.guidance_text || 'Waiting for data...');
+        updateText('raw-data', data.raw || 'No data yet');
+
+        if (rec !== null && rec !== '') {
+          updateText('big-guide', `Go to Slot ${rec}`);
+        } else {
+          updateText('big-guide', 'Parking Full');
+        }
+
+        if (data.connected) {
+          updateText('conn-pill', 'System online');
+          updateText('system-status', 'Connected');
+        } else {
+          updateText('conn-pill', 'System offline');
+          updateText('system-status', 'Disconnected');
+        }
+
+        for (let i = 1; i <= 5; i++) {
+          const status = data.slots[String(i)] || 'A';
+
+          const slot = document.getElementById(`slot-${i}`);
+          const chip = document.getElementById(`chip-${i}`);
+
+          let slotClass = 'slot';
+          let chipClass = 'mini-chip';
+          let slotStateText = '';
+          let slotNoteText = '';
+          let chipText = `S${i}`;
+
+          if (status === 'A') {
+            slotClass += ' available';
+            chipClass += ' available';
+            slotStateText = 'FREE';
+            slotNoteText = 'Open';
+          } else {
+            slotClass += ' occupied';
+            chipClass += ' occupied';
+            slotStateText = 'FULL';
+            slotNoteText = 'Occupied';
+          }
+
+          if (String(rec) === String(i)) {
+            slotClass += ' recommended';
+            slotNoteText = 'Go here';
+            chipText = `S${i}*`;
+          }
+
+          updateClass(slot, slotClass);
+          updateClass(chip, chipClass);
+
+          updateText(`slot-status-${i}`, slotStateText);
+          updateText(`slot-note-${i}`, slotNoteText);
+          updateText(`chip-${i}`, chipText);
+        }
+      } catch (err) {
+        console.error('Error fetching status:', err);
+        updateText('conn-pill', 'Server error');
+        updateText('system-status', 'Server error');
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 2000);
+  </script>
+</body>
+</html>

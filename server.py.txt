@@ -1,0 +1,160 @@
+from flask import Flask, jsonify, render_template, request
+import time
+import re
+import threading
+
+app = Flask(__name__)
+
+API_KEY = "smart-parking-secret-123"
+
+ENTRANCE_PRIORITY = ["1", "2", "3", "4", "5"]
+
+latest_data = {
+    "free": 0,
+    "slots": {
+        "1": "A",
+        "2": "A",
+        "3": "A",
+        "4": "A",
+        "5": "A",
+    },
+    "raw": "",
+    "connected": False,
+    "last_updated": "",
+    "recommended_slot": None,
+    "guidance_text": "Waiting for data..."
+}
+
+lock = threading.Lock()
+
+
+def parse_line(line: str):
+    line = line.strip()
+
+    match = re.match(r"FREE:(\d+);S=(.+)", line)
+    if not match:
+        return None
+
+    free_slots = int(match.group(1))
+    slot_part = match.group(2)
+
+    slots = {
+        "1": "A",
+        "2": "A",
+        "3": "A",
+        "4": "A",
+        "5": "A",
+    }
+
+    items = slot_part.split(",")
+
+    for item in items:
+        item = item.strip()
+
+        if len(item) >= 2:
+            slot_num = item[:-1]
+            status = item[-1]
+
+            if slot_num in slots and status in ["A", "X"]:
+                slots[slot_num] = status
+
+    return {
+        "free": free_slots,
+        "slots": slots,
+        "raw": line
+    }
+
+
+def get_recommended_slot(slots):
+    for slot in ENTRANCE_PRIORITY:
+        if slots.get(slot) == "A":
+            return slot
+    return None
+
+
+def get_guidance_text(slot):
+    if slot is None:
+        return "Parking full. No available slot."
+
+    guidance_map = {
+        "1": "Proceed to Slot 1 near the entrance.",
+        "2": "Proceed straight to Slot 2.",
+        "3": "Proceed to Slot 3 in the top row.",
+        "4": "Follow the driving lane and park at Slot 4.",
+        "5": "Follow the driving lane to the far end and park at Slot 5."
+    }
+
+    return guidance_map.get(slot, f"Proceed to Slot {slot}.")
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/status", methods=["GET"])
+def api_status():
+    with lock:
+        return jsonify(latest_data)
+
+
+@app.route("/api/update", methods=["POST"])
+def api_update():
+    api_key = request.headers.get("X-API-Key", "")
+
+    if api_key != API_KEY:
+        return jsonify({
+            "ok": False,
+            "error": "Unauthorized"
+        }), 401
+
+    data = request.get_json(silent=True) or {}
+    raw_line = data.get("raw", "")
+
+    if not raw_line:
+        return jsonify({
+            "ok": False,
+            "error": "Missing raw data"
+        }), 400
+
+    parsed = parse_line(raw_line)
+
+    if not parsed:
+        return jsonify({
+            "ok": False,
+            "error": "Invalid data format",
+            "raw": raw_line
+        }), 400
+
+    recommended_slot = get_recommended_slot(parsed["slots"])
+    guidance_text = get_guidance_text(recommended_slot)
+
+    with lock:
+        latest_data["free"] = parsed["free"]
+        latest_data["slots"] = parsed["slots"]
+        latest_data["raw"] = parsed["raw"]
+        latest_data["connected"] = True
+        latest_data["last_updated"] = time.strftime("%H:%M:%S")
+        latest_data["recommended_slot"] = recommended_slot
+        latest_data["guidance_text"] = guidance_text
+
+    print("Updated from gateway:", parsed["raw"])
+    print("Recommended:", recommended_slot)
+
+    return jsonify({
+        "ok": True,
+        "message": "Data updated",
+        "data": latest_data
+    })
+
+
+@app.route("/api/ping", methods=["GET"])
+def api_ping():
+    return jsonify({
+        "ok": True,
+        "message": "Smart parking server is running"
+    })
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=False)

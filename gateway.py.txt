@@ -1,0 +1,74 @@
+import serial
+import time
+import requests
+
+SERIAL_PORT = "COM7"
+BAUD_RATE = 9600
+
+SERVER_URL = "http://13.212.24.152/api/update"
+API_KEY = "smart-parking-secret-123"
+
+
+def send_to_server(raw_line):
+    try:
+        response = requests.post(
+            SERVER_URL,
+            json={"raw": raw_line},
+            headers={"X-API-Key": API_KEY},
+            timeout=5
+        )
+
+        print("Server status:", response.status_code)
+        print("Server reply:", response.text)
+
+        return response.status_code == 200
+
+    except requests.exceptions.RequestException as e:
+        print("Upload error:", e)
+        return False
+
+
+def main():
+    print("Smart Parking Gateway Started")
+    print("Arduino Serial Port:", SERIAL_PORT)
+    print("Server URL:", SERVER_URL)
+
+    while True:
+        try:
+            print(f"Connecting to Arduino on {SERIAL_PORT}...")
+
+            with serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1) as ser:
+                time.sleep(2)
+                print("Connected to Arduino.")
+                print("Reading data...")
+
+                while True:
+                    line = ser.readline().decode("utf-8", errors="ignore").strip()
+
+                    if line:
+                        print("Arduino:", line)
+                        send_to_server(line)
+
+                    time.sleep(0.5)
+
+        except serial.SerialException as e:
+            print("Serial error:", e)
+            print("Check that:")
+            print("1. Arduino is connected")
+            print("2. COM port is correct")
+            print("3. Arduino Serial Monitor is closed")
+            print("Retrying in 3 seconds...")
+            time.sleep(3)
+
+        except KeyboardInterrupt:
+            print("Gateway stopped by user.")
+            break
+
+        except Exception as e:
+            print("Unexpected error:", e)
+            print("Retrying in 3 seconds...")
+            time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()
